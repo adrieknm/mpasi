@@ -1,0 +1,460 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Kalkulator MPASI Isyqy</title>
+    <!-- Memuat Tailwind CSS untuk styling responsif -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f0f4f8;
+        }
+        .container-mpasi {
+            max-width: 600px;
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -2px rgba(0, 4, 8, 0.05);
+        }
+        .input-field {
+            padding: 0.75rem;
+            border: 1px solid #d1d5db;
+            border-radius: 0.5rem;
+            width: 100%;
+        }
+        .input-field[readonly] {
+            background-color: #e5e7eb; /* Abu-abu muda untuk input readonly */
+            cursor: default;
+            color: #1f2937; /* Teks gelap */
+            font-weight: 600;
+        }
+    </style>
+</head>
+<body class="p-4 sm:p-6 md:p-8">
+
+    <div class="container-mpasi mx-auto bg-white rounded-xl p-6 md:p-8">
+        <h1 class="text-3xl font-extrabold text-center text-indigo-700 mb-2">Kalkulator MPASI Isyqy</h1>
+        <p class="text-center text-gray-600 mb-6">Hitung kebutuhan nutrisi dan porsi bahan makanan.</p>
+
+        <!-- Bagian Input Data Anak -->
+        <div class="space-y-4 mb-8 p-4 bg-indigo-50 rounded-lg border border-indigo-200">
+            <h2 class="text-xl font-bold text-indigo-600">1. Data Anak & Target</h2>
+
+            <div>
+                <label for="namaAnak" class="block text-sm font-medium text-gray-700">Nama Anak</label>
+                <input type="text" id="namaAnak" placeholder="Contoh: Budi" class="input-field mt-1" required>
+            </div>
+            
+            <div>
+                <label for="usia" class="block text-sm font-medium text-gray-700">Usia (Bulan)</label>
+                <select id="usia" class="input-field mt-1 bg-white" onchange="calculateTargets()" required>
+                    <option value="" disabled selected>Pilih Usia</option>
+                    <option value="5">Di Bawah 6 Bulan (Perkenalan)</option>
+                    <option value="6">6 - 8 Bulan</option>
+                    <option value="9">9 - 11 Bulan</option>
+                    <option value="12">12 Bulan Ke Atas</option>
+                </select>
+            </div>
+
+            <div class="mt-4">
+                <label class="block text-sm font-medium text-gray-700">Target Porsi per Pemberian:</label>
+                <p id="targetPorsiDisplay" class="text-xl font-bold text-gray-900 mt-1">-</p>
+                <p class="text-xs text-gray-500 italic">Porsi rekomendasi berdasarkan usia (disesuaikan).</p>
+            </div>
+        </div>
+
+        <!-- Bagian Target Nutrisi Hasil Hitungan -->
+        <div id="targetResults" class="hidden mb-8 p-4 bg-yellow-50 rounded-lg border border-yellow-200">
+            <h2 class="text-xl font-bold text-yellow-700 mb-3">2. Kebutuhan Nutrisi per Porsi</h2>
+            <div class="grid grid-cols-2 gap-4 text-sm">
+                <div>
+                    <p class="text-gray-600">Berat Total Porsi (Gram)</p>
+                    <p id="totalGramTarget" class="text-lg font-bold text-indigo-600">-</p>
+                </div>
+                <div>
+                    <p class="text-gray-600">Kalori Acuan Porsi (Kkal)</p>
+                    <p id="totalKaloriTarget" class="text-lg font-bold text-red-600">-</p>
+                </div>
+            </div>
+            
+            <div class="mt-4 border-t pt-3">
+                <p class="font-semibold text-gray-700 mb-2">Target Proporsi Berdasarkan Berat (40:30:20:10):</p>
+                <div class="space-y-1">
+                    <p>Karbohidrat (40%): <span id="kaloriKarboTarget" class="font-semibold text-gray-800">0 gram</span></p>
+                    <p>Protein (30%): <span id="kaloriProteinTarget" class="font-semibold text-gray-800">0 gram</span></p>
+                    <p>Lemak (20%): <span id="kaloriLemakTarget" class="font-semibold text-gray-800">0 gram</span></p>
+                    <p>Sayur/Buah (10%): <span id="kaloriSayurBuahTarget" class="font-semibold text-gray-800">0 gram</span></p>
+                </div>
+            </div>
+            <p class="text-xs text-red-500 mt-2 italic">*Catatan: Proporsi 40:30:20:10 dihitung berdasarkan persentase berat (gram) total porsi.</p>
+        </div>
+
+        <!-- Bagian Pemilihan Bahan -->
+        <div id="bahanSelection" class="hidden mb-8 p-4 bg-green-50 rounded-lg border border-green-200">
+            <h2 class="text-xl font-bold text-green-700 mb-3">3. Racik Bahan Makanan (Berat Dipatenkan)</h2>
+            <p class="text-sm text-gray-600 mb-4">Pilih satu bahan dari setiap kategori. Berat (Gram) dipatenkan untuk memenuhi Target Berat (Gram) yang sudah ditetapkan di atas. Kalori akan berubah sesuai pilihan bahan.</p>
+
+            <div id="ingredientList" class="space-y-4">
+                <!-- Daftar bahan akan diisi oleh JavaScript -->
+            </div>
+
+            <!-- Tombol Tambah Bahan Dihilangkan karena 4 bahan wajib sudah di-generate -->
+        </div>
+
+        <!-- Bagian Hasil Akhir & Perbandingan -->
+        <div id="finalResults" class="hidden p-4 bg-indigo-100 rounded-lg border-2 border-indigo-400">
+            <h2 class="text-xl font-bold text-indigo-700 mb-3">4. Hasil Porsi MPASI</h2>
+
+            <!-- Ringkasan Hasil -->
+            <div class="grid grid-cols-2 gap-4 mb-4 text-center">
+                <div>
+                    <p class="text-sm text-gray-600">Total Berat Dipilih</p>
+                    <p id="actualTotalGram" class="text-2xl font-bold text-indigo-700">0 g</p>
+                    <span id="gramStatus" class="text-xs font-medium">-</span>
+                </div>
+                <div>
+                    <p class="text-sm text-gray-600">Total Kalori Disajikan</p>
+                    <p id="actualTotalKalori" class="text-2xl font-bold text-red-700">0 Kkal</p>
+                    <span id="kaloriStatus" class="text-xs font-medium">-</span>
+                </div>
+            </div>
+
+            <!-- Grafik Proporsi Kalori Aktual -->
+            <div class="mt-4 border-t pt-4">
+                <p class="font-semibold text-gray-700 mb-2">Proporsi Kalori Aktual:</p>
+                <div class="h-6 flex rounded-lg overflow-hidden border border-gray-300">
+                    <div id="barKarbo" class="h-full bg-yellow-500" title="Karbohidrat"></div>
+                    <div id="barProtein" class="h-full bg-red-500" title="Protein"></div>
+                    <div id="barLemak" class="h-full bg-blue-500" title="Lemak"></div>
+                    <div id="barSayurBuah" class="h-full bg-green-500" title="Sayur/Buah"></div>
+                </div>
+                <div class="flex justify-between text-xs mt-1 text-gray-600">
+                    <p>K: <span id="persenKarbo">0%</span></p>
+                    <p>P: <span id="persenProtein">0%</span></p>
+                    <p>L: <span id="persenLemak">0%</span></p>
+                    <p>S/B: <span id="persenSayurBuah">0%</span></p>
+                </div>
+            </div>
+
+            <p id="saranAkhir" class="mt-4 p-3 bg-white border border-gray-300 rounded-lg text-sm text-gray-800 italic"></p>
+        </div>
+
+    </div>
+
+    <script>
+        // Data nutrisi per 100 gram (disimpan sebagai Kkal per Gram)
+        const INGREDIENTS_DATA = [
+            // KARBOHIDRAT (K)
+            { id: 'beras', name: 'Nasi/Beras', category: 'Karbohidrat', kal_per_g: 1.30 },
+            { id: 'ubi', name: 'Ubi Jalar', category: 'Karbohidrat', kal_per_g: 0.86 },
+            { id: 'kentang', name: 'Kentang', category: 'Karbohidrat', kal_per_g: 0.77 },
+            { id: 'roti', name: 'Roti Gandum', category: 'Karbohidrat', kal_per_g: 2.65 },
+            { id: 'oatmeal', name: 'Oatmeal', category: 'Karbohidrat', kal_per_g: 3.89 },
+            { id: 'labu', name: 'Labu Kuning', category: 'Karbohidrat', kal_per_g: 0.26 },
+
+            // PROTEIN (P)
+            { id: 'ayam', name: 'Daging Ayam (Dada)', category: 'Protein', kal_per_g: 1.65 },
+            { id: 'telur', name: 'Telur Ayam (Utuh)', category: 'Protein', kal_per_g: 1.55 },
+            { id: 'ikan_kembung', name: 'Ikan Kembung', category: 'Protein', kal_per_g: 1.29 },
+            { id: 'daging_sapi', name: 'Daging Sapi (Giling)', category: 'Protein', kal_per_g: 2.50 },
+            { id: 'hati_ayam', name: 'Hati Ayam', category: 'Protein', kal_per_g: 1.16 },
+            { id: 'tahu', name: 'Tahu', category: 'Protein', kal_per_g: 0.76 },
+            { id: 'tempe', name: 'Tempe', category: 'Protein', kal_per_g: 1.93 },
+            { id: 'kacang_merah', name: 'Kacang Merah', category: 'Protein', kal_per_g: 3.33 },
+
+            // LEMAK (L) & Lemak Tinggi Kalori
+            { id: 'santan', name: 'Santan Kental', category: 'Lemak', kal_per_g: 2.30 },
+            { id: 'minyak_evo', name: 'Minyak Zaitun (EVO)', category: 'Lemak', kal_per_g: 9.00 },
+            { id: 'minyak_canola', name: 'Minyak Canola', category: 'Lemak', kal_per_g: 9.00 },
+            { id: 'margarin', name: 'Margarin/Mentega', category: 'Lemak', kal_per_g: 7.50 },
+            { id: 'alpukat', name: 'Alpukat', category: 'Lemak', kal_per_g: 1.60 },
+            { id: 'keju', name: 'Keju Cheddar', category: 'Lemak', kal_per_g: 4.04 },
+
+            // SAYUR/BUAH (S/B)
+            { id: 'bayam', name: 'Bayam', category: 'Sayur/Buah', kal_per_g: 0.23 },
+            { id: 'wortel', name: 'Wortel', category: 'Sayur/Buah', kal_per_g: 0.41 },
+            { id: 'brokoli', name: 'Brokoli', category: 'Sayur/Buah', kal_per_g: 0.34 },
+            { id: 'kembang_kol', name: 'Kembang Kol', category: 'Sayur/Buah', kal_per_g: 0.25 },
+            { id: 'tomat', name: 'Tomat', category: 'Sayur/Buah', kal_per_g: 0.18 },
+            { id: 'pisang', name: 'Pisang', category: 'Sayur/Buah', kal_per_g: 0.89 },
+            { id: 'pepaya', name: 'Pepaya', category: 'Sayur/Buah', kal_per_g: 0.43 },
+            { id: 'apel', name: 'Apel', category: 'Sayur/Buah', kal_per_g: 0.52 },
+            { id: 'jeruk', name: 'Jeruk', category: 'Sayur/Buah', kal_per_g: 0.47 },
+        ];
+        
+        // Mengelompokkan data bahan makanan berdasarkan kategori
+        const INGREDIENTS_GROUPED = INGREDIENTS_DATA.reduce((acc, item) => {
+            if (!acc[item.category]) {
+                acc[item.category] = [];
+            }
+            acc[item.category].push(item);
+            return acc;
+        }, {});
+
+        // Urutan Kategori Wajib
+        const CATEGORIES_ORDER = ['Karbohidrat', 'Protein', 'Lemak', 'Sayur/Buah'];
+
+        // Konfigurasi Target Porsi (Gizi) Berdasarkan Usia (Perkiraan)
+        const TARGET_CONFIG = {
+            '5': { gram: 30, kkal: 60, porsiText: "30 gram" },       // <6 Bulan: Perkenalan porsi kecil
+            '6': { gram: 50, kkal: 100, porsiText: "50 - 60 gram" }, // 6-8 Bulan
+            '9': { gram: 75, kkal: 150, porsiText: "75 - 80 gram" }, // 9-11 Bulan
+            '12': { gram: 100, kkal: 200, porsiText: "100 gram atau lebih" } // 12 Bulan Ke Atas
+        };
+
+        const PROPORTIONS = {
+            'Karbohidrat': 0.40, // 40% Berat
+            'Protein': 0.30,     // 30% Berat
+            'Lemak': 0.20,       // 20% Berat
+            'Sayur/Buah': 0.10   // 10% Berat
+        };
+
+        const ingredientList = document.getElementById('ingredientList');
+        let selectedIngredients = []; // Menyimpan bahan yang sedang digunakan
+
+        // --- FUNGSI UTAMA ---
+
+        function calculateTargets() {
+            const usia = document.getElementById('usia').value;
+            const target = TARGET_CONFIG[usia];
+            
+            if (!target) {
+                document.getElementById('targetResults').classList.add('hidden');
+                document.getElementById('bahanSelection').classList.add('hidden');
+                document.getElementById('finalResults').classList.add('hidden');
+                document.getElementById('targetPorsiDisplay').textContent = '-';
+                return;
+            }
+
+            // 1. Tampilkan Target Porsi
+            document.getElementById('targetPorsiDisplay').textContent = `${target.porsiText} (Target: ${target.gram}g)`;
+
+            // 2. Hitung Target Gram Berdasarkan Proporsi (INI PERUBAHAN UTAMA)
+            const totalGramTarget = target.gram;
+            const totalKaloriTarget = target.kkal; // Digunakan sebagai acuan/perbandingan
+
+            document.getElementById('totalGramTarget').textContent = `${totalGramTarget} gram`;
+            document.getElementById('totalKaloriTarget').textContent = `${totalKaloriTarget.toFixed(0)} Kkal (Target Acuan)`;
+
+            const targetGramKarbo = totalGramTarget * PROPORTIONS.Karbohidrat;
+            const targetGramProtein = totalGramTarget * PROPORTIONS.Protein;
+            const targetGramLemak = totalGramTarget * PROPORTIONS.Lemak;
+            const targetGramSayurBuah = totalGramTarget * PROPORTIONS['Sayur/Buah'];
+
+            // UPDATE DISPLAY: Tampilkan Target GRAM, bukan Kkal
+            document.getElementById('kaloriKarboTarget').textContent = `${targetGramKarbo.toFixed(0)} gram (40%)`;
+            document.getElementById('kaloriProteinTarget').textContent = `${targetGramProtein.toFixed(0)} gram (30%)`;
+            document.getElementById('kaloriLemakTarget').textContent = `${targetGramLemak.toFixed(0)} gram (20%)`;
+            document.getElementById('kaloriSayurBuahTarget').textContent = `${targetGramSayurBuah.toFixed(0)} gram (10%)`;
+
+            document.getElementById('targetResults').classList.remove('hidden');
+            document.getElementById('bahanSelection').classList.remove('hidden');
+            document.getElementById('finalResults').classList.remove('hidden');
+
+            // 3. Reset dan Isi Ulang Daftar Bahan (Struktur 4 Pilar)
+            resetIngredients();
+            
+            // Loop melalui 4 kategori wajib dan buat baris bahan
+            const targetGramMap = {
+                'Karbohidrat': targetGramKarbo,
+                'Protein': targetGramProtein,
+                'Lemak': targetGramLemak,
+                'Sayur/Buah': targetGramSayurBuah
+            };
+            
+            CATEGORIES_ORDER.forEach(category => {
+                // Pass target GRAM ke createIngredientRow
+                createIngredientRow(category, targetGramMap[category]); 
+            });
+            
+            updateCalculation();
+        }
+
+        function resetIngredients() {
+            ingredientList.innerHTML = '';
+            selectedIngredients = [];
+        }
+
+        // Ganti targetKalori menjadi targetGram
+        function createIngredientRow(category, targetGram) {
+            const index = selectedIngredients.length;
+            const categoryIngredients = INGREDIENTS_GROUPED[category];
+            const defaultIngredient = categoryIngredients[0];
+            
+            // TETAPKAN BERAT OTOMATIS SESUAI TARGET GRAM KATEGORI
+            const fixedWeight = targetGram;
+            
+            const newItem = { 
+                ...defaultIngredient, 
+                weight: fixedWeight, 
+                index: index,
+                targetGram: targetGram // Simpan target gram di item
+            };
+            selectedIngredients.push(newItem);
+
+            // Container untuk setiap kategori dengan border dan label
+            const categoryContainer = document.createElement('div');
+            categoryContainer.className = 'space-y-2 p-3 rounded-lg border border-green-300 bg-white shadow-sm';
+            
+            // Label Kategori: Tampilkan Target GRAM
+            const categoryLabel = document.createElement('p');
+            categoryLabel.className = 'font-bold text-sm text-green-700';
+            categoryLabel.textContent = `${category} (Target: ${targetGram.toFixed(0)} gram)`;
+            categoryContainer.appendChild(categoryLabel);
+
+            const div = document.createElement('div');
+            div.className = 'flex items-center space-x-2';
+            div.dataset.index = index;
+
+            // 1. SELECT (Pilihan Bahan)
+            const select = document.createElement('select');
+            select.id = `ingredient-${index}`;
+            select.className = 'input-field w-3/5 bg-white';
+            select.onchange = (e) => updateIngredientSelection(index, e.target.value);
+            
+            const optgroup = document.createElement('optgroup');
+            optgroup.label = category; // Gunakan kategori sebagai label optgroup
+
+            categoryIngredients.forEach(ing => {
+                const option = document.createElement('option');
+                option.value = ing.id;
+                // Tampilkan nama bahan + (Kkal/g)
+                option.textContent = `${ing.name} (${ing.kal_per_g.toFixed(2)} Kkal/g)`;
+                if (ing.id === defaultIngredient.id) {
+                    option.selected = true;
+                }
+                optgroup.appendChild(option);
+            });
+            select.appendChild(optgroup);
+
+            // 2. INPUT BERAT (Readonly)
+            const inputWeight = document.createElement('input');
+            inputWeight.id = `weight-${index}`;
+            inputWeight.type = 'text'; // Menggunakan text agar toFixed(2) lebih rapi
+            inputWeight.value = `${fixedWeight.toFixed(2)} g`;
+            inputWeight.readOnly = true; // Dipatenkan
+            inputWeight.className = 'input-field w-2/5 text-center bg-gray-200 cursor-default font-mono';
+            
+            div.appendChild(select);
+            div.appendChild(inputWeight);
+
+            categoryContainer.appendChild(div);
+            ingredientList.appendChild(categoryContainer);
+        }
+
+        function updateIngredientSelection(index, newId) {
+            const item = selectedIngredients.find(i => i.index === index);
+            const newData = INGREDIENTS_DATA.find(i => i.id === newId);
+            
+            if (item && newData) {
+                // Update item details
+                item.id = newData.id;
+                item.name = newData.name;
+                item.category = newData.category;
+                item.kal_per_g = newData.kal_per_g;
+
+                // WEIGHT REMAINS FIXED to the category's target GRAM.
+                const fixedWeight = item.targetGram; 
+                item.weight = fixedWeight; 
+                
+                // Update DOM input field
+                document.getElementById(`weight-${index}`).value = `${fixedWeight.toFixed(2)} g`;
+                
+                updateCalculation();
+            }
+        }
+
+        // Fungsi ini tidak lagi dipakai karena berat sudah dipatenkan
+        // function updateIngredientWeight(index, newWeight) { ... }
+
+
+        function updateCalculation() {
+            if (document.getElementById('usia').value === "") return;
+
+            const target = TARGET_CONFIG[document.getElementById('usia').value];
+            const targetGram = target.gram;
+            const targetKkal = target.kkal; // Acuan untuk perbandingan
+
+            let actualTotalGram = 0; // Seharusnya mendekati targetGram
+            let actualTotalKalori = 0; // Berubah-ubah tergantung bahan
+            let actualKaloriBreakdown = { 'Karbohidrat': 0, 'Protein': 0, 'Lemak': 0, 'Sayur/Buah': 0 }; 
+
+            // Hitung total aktual (menggunakan berat yang sudah dipatenkan)
+            selectedIngredients.forEach(item => {
+                const gram = item.weight; // Fixed gram per category
+                const kalori = item.kal_per_g * gram;
+
+                actualTotalGram += gram;
+                actualTotalKalori += kalori;
+                actualKaloriBreakdown[item.category] += kalori; 
+            });
+            
+            // Hitung persentase kalori aktual
+            let actualTotalKalori_fixed = Math.max(1, actualTotalKalori);
+            const actualPersen = {
+                'Karbohidrat': (actualKaloriBreakdown.Karbohidrat / actualTotalKalori_fixed) * 100,
+                'Protein': (actualKaloriBreakdown.Protein / actualTotalKalori_fixed) * 100,
+                'Lemak': (actualKaloriBreakdown.Lemak / actualTotalKalori_fixed) * 100,
+                'Sayur/Buah': (actualKaloriBreakdown['Sayur/Buah'] / actualTotalKalori_fixed) * 100
+            };
+
+            // --- TAMPILKAN HASIL ---
+            
+            // 1. Total Gram dan Status (Seharusnya selalu sesuai)
+            document.getElementById('actualTotalGram').textContent = `${actualTotalGram.toFixed(0)} g`;
+            const gramStatus = document.getElementById('gramStatus');
+            gramStatus.textContent = 'Sesuai Target Berat';
+            gramStatus.className = 'text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700';
+
+
+            // 2. Total Kalori dan Status (Sekarang ini yang menjadi fokus perbandingan)
+            document.getElementById('actualTotalKalori').textContent = `${actualTotalKalori.toFixed(0)} Kkal`;
+            const kaloriStatus = document.getElementById('kaloriStatus');
+            const diffKkal = actualTotalKalori - targetKkal;
+            
+            if (Math.abs(diffKkal) > 10) { // Toleransi 10 Kkal
+                kaloriStatus.textContent = `${diffKkal > 0 ? 'Melebihi' : 'Kurang'} ${Math.abs(diffKkal).toFixed(0)} Kkal (Perlu Cek)`;
+                kaloriStatus.className = 'text-xs font-medium px-2 py-0.5 rounded-full bg-red-100 text-red-700';
+            } else {
+                kaloriStatus.textContent = 'Dalam Batas Aman Kalori';
+                kaloriStatus.className = 'text-xs font-medium px-2 py-0.5 rounded-full bg-green-100 text-green-700';
+            }
+            
+
+            // 3. Tampilkan Persentase Aktual di Bar
+            document.getElementById('barKarbo').style.width = `${actualPersen.Karbohidrat}%`;
+            document.getElementById('barProtein').style.width = `${actualPersen.Protein}%`;
+            document.getElementById('barLemak').style.width = `${actualPersen.Lemak}%`;
+            const sayurBuahWidth = 100 - actualPersen.Karbohidrat - actualPersen.Protein - actualPersen.Lemak;
+            document.getElementById('barSayurBuah').style.width = `${sayurBuahWidth}%`;
+
+            document.getElementById('persenKarbo').textContent = `${actualPersen.Karbohidrat.toFixed(0)}%`;
+            document.getElementById('persenProtein').textContent = `${actualPersen.Protein.toFixed(0)}%`;
+            document.getElementById('persenLemak').textContent = `${actualPersen.Lemak.toFixed(0)}%`;
+            document.getElementById('persenSayurBuah').textContent = `${sayurBuahWidth.toFixed(0)}%`;
+
+            // 4. Saran Akhir
+            let saran = `Halo ${document.getElementById('namaAnak').value || 'Ayah/Bunda'}! 
+            Resep ini telah diracik untuk memenuhi Target Berat Porsi (${targetGram} gram) dengan pembagian berat 40:30:20:10.`;
+            
+            saran += ` Total kalori yang dihasilkan resep ini adalah ${actualTotalKalori.toFixed(0)} Kkal.`;
+
+            if (Math.abs(diffKkal) > 10) {
+                saran += ` Perhatian: Total kalori yang dihasilkan (${actualTotalKalori.toFixed(0)} Kkal) ${diffKkal > 0 ? 'melebihi' : 'kurang dari'} Target Kalori Acuan (${targetKkal} Kkal). Anda mungkin perlu mengganti bahan dengan densitas kalori yang lebih ${diffKkal > 0 ? 'rendah' : 'tinggi'} untuk mendekati target Kkal.`;
+            } else {
+                saran += ` Total kalori yang dihasilkan (${actualTotalKalori.toFixed(0)} Kkal) sudah mendekati Target Kalori Acuan (${targetKkal} Kkal).`;
+            }
+
+            saran += ` Proporsi Kalori Aktual adalah K: ${actualPersen.Karbohidrat.toFixed(0)}%, P: ${actualPersen.Protein.toFixed(0)}%, L: ${actualPersen.Lemak.toFixed(0)}%, S/B: ${sayurBuahWidth.toFixed(0)}%.`;
+            document.getElementById('saranAkhir').textContent = saran;
+        }
+
+        // --- INISIALISASI ---
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('namaAnak').value = 'Si Kecil';
+            // Hanya perlu mendengarkan perubahan pada SELECT (pilihan bahan)
+            ingredientList.addEventListener('change', updateCalculation);
+        });
+
+    </script>
+</body>
+</html>
